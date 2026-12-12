@@ -1,7 +1,7 @@
 {
   "name": "ghc",
   "description": "GitHub Copilot's models, as @ghc/<model>",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "providers": [
     {
       "name": "ghc",
@@ -19,6 +19,51 @@
       "label": "API key",
       "secret": true,
       "help": "A GitHub token that can use Copilot. Used ahead of COPILOT_GITHUB_TOKEN, GH_TOKEN, GITHUB_TOKEN and gh; left empty, those or gh auth login are used."
+    },
+    {
+      "id": "effort",
+      "label": "Effort",
+      "type": "select",
+      "options": [
+        "model default",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "default": "model default",
+      "help": "How hard models that reason think; a level a model lacks becomes its nearest. A reply Flash asks to think harder always goes as hard as the model does."
     }
-  ]
+  ],
+  "ui": {
+    "dropdowns": [
+      {
+        "setting": "effort",
+        "label": "Effort",
+        "icon": "gauge",
+        "style": "slider",
+        "apart": [
+          "model default"
+        ],
+        "when_model": "@ghc/",
+        "labels": {
+          "model default": "Default",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "xhigh": "Extra high",
+          "max": "Max"
+        },
+        "about": {
+          "model default": "Whatever the model does by itself.",
+          "low": "Quick answers with a little thinking.",
+          "medium": "A balance of speed and care.",
+          "high": "Thinks it through. Slower.",
+          "xhigh": "Thinks longer still on hard problems.",
+          "max": "As hard as the model goes. Slowest."
+        }
+      }
+    ]
+  }
 }

@@ -23,8 +23,10 @@ COPILOT_GITHUB_TOKEN, GH_TOKEN, GITHUB_TOKEN, then the token
 Settings, from the environment (/set NAME VALUE in Flash):
   COPILOT_GITHUB_TOKEN  a GitHub token that can use Copilot, unless the
                         setting has one
-  COPILOT_EFFORT        low, medium, high, xhigh or max; a reply Flash asks
-                        to think harder is always the model's highest
+  COPILOT_EFFORT        low, medium, high, xhigh or max, while the Effort
+                        setting (the slider in Flash's message box) is left
+                        at the model's default; a reply Flash asks to think
+                        harder is always the model's highest
   COPILOT_ALL_MODELS    1 to list every chat model Copilot names, not only
                         those it puts forward
 """
@@ -110,6 +112,16 @@ def setting(name: str) -> str:
     puts it."""
 
     return os.environ.get(f"COPILOT_{name.upper()}", "").strip()
+
+
+def effort_setting() -> str:
+    """The Effort setting (the slider in Flash's message box); left at the
+    model's default, COPILOT_EFFORT; "" for neither."""
+
+    found = os.environ.get("FLASH_SETTING_EFFORT", "").strip().lower()
+    if found in EFFORTS:
+        return found
+    return setting("effort").lower()
 
 
 # Signing in ------------------------------------------------------------------
@@ -383,7 +395,7 @@ def effort_for(ask: dict, model: dict | None) -> str | None:
     if not have:
         return None
     think = ask.get("think")
-    wanted = setting("effort").lower()
+    wanted = effort_setting()
     if isinstance(think, str) and think.lower() in EFFORTS:
         wanted = think.lower()
     elif think is True or (isinstance(think, str) and think):

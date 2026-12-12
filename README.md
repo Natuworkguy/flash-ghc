@@ -55,7 +55,8 @@ listing names, so you never have to know which.
 
 | Setting | Meaning |
 | --- | --- |
-| `COPILOT_EFFORT` | `low`, `medium`, `high`, `xhigh` or `max`, for models that reason. A level the model lacks becomes its nearest one. A reply Flash asks to think harder always goes as hard as the model does. Unset, the model's own default. |
+| Effort (the extension's own setting) | `model default`, `low`, `medium`, `high`, `xhigh` or `max`, for models that reason. While a `@ghc` model is in use it is a slider in Flash's message box, beside the model, with Default as a chip above it; it is also on the Extensions page and in `/settings`. A level the model lacks becomes its nearest one. A reply Flash asks to think harder always goes as hard as the model does. |
+| `COPILOT_EFFORT` | The same, used while Effort is left at its model default. |
 | `COPILOT_ALL_MODELS` | `1` lists every chat model Copilot names, not only those it puts forward. |
 
 Set them with `/set NAME VALUE`.
