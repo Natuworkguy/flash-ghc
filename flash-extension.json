@@ -2,6 +2,7 @@
   "name": "ghc",
   "description": "GitHub Copilot's models, as @ghc/<model>",
   "version": "0.3.0",
+  "icon": "icon.svg",
   "providers": [
     {
       "name": "ghc",
