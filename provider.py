@@ -18,7 +18,8 @@ The token is this extension's own setting (API key, on Flash's Extensions
 page, or /extension set ghc api_key <token>), handed to it as
 FLASH_SETTING_API_KEY. Signing in, tried in this order: that, then
 COPILOT_GITHUB_TOKEN, GH_TOKEN, GITHUB_TOKEN, then the token
-`gh auth token` gives, if you have signed in with `gh`.
+`gh auth token` gives, if you have signed in with `gh`. The Account
+setting instead selects exactly one saved GitHub CLI username.
 
 Settings, from the environment (/set NAME VALUE in Flash):
   COPILOT_GITHUB_TOKEN  a GitHub token that can use Copilot, unless the
@@ -127,8 +128,14 @@ def effort_setting() -> str:
 # Signing in ------------------------------------------------------------------
 
 
-def _gh() -> str | None:
-    """The token `gh` holds, when it is installed and signed in."""
+def account_setting() -> str:
+    """The GitHub CLI username selected in Flash, or empty for automatic."""
+
+    return os.environ.get("FLASH_SETTING_ACCOUNT", "").strip()
+
+
+def _gh(account: str = "") -> str | None:
+    """Use the active gh account, or exactly the requested github.com user."""
 
     program = shutil.which("gh") or next(
         (p for p in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh",
@@ -136,11 +143,35 @@ def _gh() -> str | None:
     )
     if not program:
         return None
+    command = [program, "auth", "token"]
+    env = None
+    if account:
+        command += ["--hostname", "github.com", "--user", account]
+        # A named account must never inherit a token for another user.
+        env = {k: v for k, v in os.environ.items() if k.upper() not in {
+            "GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN",
+            "GITHUB_ENTERPRISE_TOKEN",
+        }}
     try:
-        done = subprocess.run(  # nosec B603
-            [program, "auth", "token"], capture_output=True, text=True,
-            timeout=10, check=False,
-        )
+        if not account:
+            done = subprocess.run(  # nosec B603 -- fixed gh subcommand
+                command, capture_output=True, text=True, timeout=10,
+                check=False,
+            )
+        else:
+            # New gh versions can rotate credentials during 'auth token'.
+            # Disable that while Flash's provider subprocess is time-limited.
+            done = subprocess.run(  # nosec B603 -- fixed gh subcommand
+                [*command, "--no-refresh"], env=env, capture_output=True,
+                text=True, timeout=10, check=False,
+            )
+            if (done.returncode
+                    and "unknown flag: --no-refresh" in done.stderr):
+                # Older versions did not refresh tokens on this command.
+                done = subprocess.run(  # nosec B603 -- fixed gh subcommand
+                    command, env=env, capture_output=True, text=True,
+                    timeout=10, check=False,
+                )
     except (OSError, subprocess.TimeoutExpired):
         return None
     return done.stdout.strip() if done.returncode == 0 else None
@@ -259,6 +290,23 @@ def _forget_lookups() -> None:
 def sign_in() -> tuple[str, str, str]:
     """(where the token came from, the token, the API to ask), for the
     first token GitHub accepts for Copilot."""
+
+    account = account_setting()
+    if account:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}", account):
+            raise ApiError(400, "Set Account to a GitHub username saved in "
+                           "GitHub CLI, not a token or email.", "bad_account")
+        token = _gh(account)
+        if not token or token.startswith("ghp_"):
+            raise ApiError(401, f"No usable GitHub CLI login for {account}. "
+                           "Run gh auth status or sign in with gh auth login.",
+                           "bad_account")
+        api = _lookup(token)
+        if not api:
+            raise ApiError(401, f"GitHub did not accept {account}'s login for "
+                           "Copilot. Check its login and Copilot access.",
+                           "bad_account")
+        return "the selected GitHub CLI account", token, api
 
     tried = []
     for where, token in candidates():
@@ -442,12 +490,12 @@ def _key(content: str, calls: list) -> str:
     ).hexdigest()
 
 
-def keep(content: str, calls: list, wire: str, raw: Any) -> None:
+def keep(content: str, calls: list, wire: str, raw: Any, token: str) -> None:
     """Keep RAW, the reply as the API gave it, for its replay."""
 
     try:
         REPLIES.mkdir(parents=True, exist_ok=True)
-        (REPLIES / f"{_key(content, calls)}.json").write_text(
+        (REPLIES / f"{_digest(token)}-{_key(content, calls)}.json").write_text(
             json.dumps({"wire": wire, "raw": raw}), encoding="utf-8",
         )
         old = sorted(REPLIES.glob("*.json"), key=lambda p: p.stat().st_mtime)
@@ -457,10 +505,10 @@ def keep(content: str, calls: list, wire: str, raw: Any) -> None:
         pass
 
 
-def kept(content: str, calls: list, wire: str) -> Any:
+def kept(content: str, calls: list, wire: str, token: str) -> Any:
     try:
         found = json.loads(
-            (REPLIES / f"{_key(content, calls)}.json").read_text("utf-8")
+            (REPLIES / f"{_digest(token)}-{_key(content, calls)}.json").read_text("utf-8")
         )
     except (OSError, ValueError):
         return None
@@ -517,7 +565,7 @@ class Pending:
         return ids
 
 
-def chat_messages(messages: list) -> list[dict]:
+def chat_messages(messages: list, token: str) -> list[dict]:
     """MESSAGES, in Ollama's shape, as /chat/completions takes them."""
 
     out: list[dict] = []
@@ -547,7 +595,7 @@ def chat_messages(messages: list) -> list[dict]:
         elif role == "assistant":
             settle()
             calls = _calls_of(message)
-            reply = kept(text, calls, "chat")
+            reply = kept(text, calls, "chat", token)
             if reply is None:
                 reply = {"role": "assistant", "content": text or None}
                 if calls:
@@ -578,7 +626,7 @@ def chat_messages(messages: list) -> list[dict]:
     return out
 
 
-def responses_input(messages: list) -> tuple[str, list[dict]]:
+def responses_input(messages: list, token: str) -> tuple[str, list[dict]]:
     """MESSAGES as /responses takes them: its instructions and its items."""
 
     instructions: list[str] = []
@@ -614,7 +662,7 @@ def responses_input(messages: list) -> tuple[str, list[dict]]:
         elif role == "assistant":
             settle()
             calls = _calls_of(message)
-            raw = kept(text, calls, "responses")
+            raw = kept(text, calls, "responses", token)
             if raw is None:
                 raw = []
                 if text.strip():
@@ -744,7 +792,7 @@ def run_chat(ask: dict, token: str, api: str, model: dict | None,
     name = ask["model"]
     body: dict[str, Any] = {
         "model": name,
-        "messages": chat_messages(ask.get("messages") or []),
+        "messages": chat_messages(ask.get("messages") or [], token),
         "stream": True,
         "stream_options": {"include_usage": True},
     }
@@ -817,7 +865,7 @@ def run_chat(ask: dict, token: str, api: str, model: dict | None,
             "id": c["id"], "type": "function",
             "function": {"name": c["name"], "arguments": c["arguments"]},
         } for c in made]
-    keep(content, flash_calls, "chat", raw)
+    keep(content, flash_calls, "chat", raw, token)
     out.done(flash_calls, usage.get("prompt_tokens") or 0,
              usage.get("completion_tokens") or 0, finish or "stop")
 
@@ -831,7 +879,7 @@ def run_responses(ask: dict, token: str, api: str, model: dict | None,
                   out: Out) -> None:
     """One request to /responses."""
 
-    instructions, items = responses_input(ask.get("messages") or [])
+    instructions, items = responses_input(ask.get("messages") or [], token)
     body: dict[str, Any] = {
         "model": ask["model"],
         "input": items,
@@ -901,7 +949,7 @@ def run_responses(ask: dict, token: str, api: str, model: dict | None,
     elif flash_calls:
         reason = "tool_calls"
 
-    keep(content, flash_calls, "responses", raw)
+    keep(content, flash_calls, "responses", raw, token)
     usage = final.get("usage") or {}
     out.done(flash_calls, usage.get("input_tokens") or 0,
              usage.get("output_tokens") or 0, reason)
@@ -913,10 +961,15 @@ def run_responses(ask: dict, token: str, api: str, model: dict | None,
 def describe(exc: ApiError, model: str = "") -> dict:
     """What went wrong, said so the user knows what to do about it."""
 
-    if exc.code in ("no_token", "bad_token"):
+    if exc.code in ("no_token", "bad_token", "bad_account"):
         message = exc.message
     elif exc.status == 401:
-        message = "GitHub did not accept the token for Copilot. " + NO_TOKEN
+        account = account_setting()
+        if account:
+            message = (f"GitHub did not accept {account}'s login for Copilot. "
+                       "Check its login with gh auth status.")
+        else:
+            message = "GitHub did not accept the token for Copilot. " + NO_TOKEN
     elif exc.code in ("model_not_supported", "model_not_found") \
             or exc.status == 404:
         message = (f"Copilot does not give this account {model or 'that model'}"

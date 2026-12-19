@@ -1,7 +1,7 @@
 {
   "name": "ghc",
   "description": "GitHub Copilot's models, as @ghc/<model>",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "icon": "icon.svg",
   "providers": [
     {
@@ -16,10 +16,15 @@
   ],
   "settings": [
     {
+      "id": "account",
+      "label": "Account",
+      "help": "A GitHub username saved in GitHub CLI. Leave blank for the old API key, environment or active gh login. A named account never falls back to another."
+    },
+    {
       "id": "api_key",
       "label": "API key",
       "secret": true,
-      "help": "A GitHub token that can use Copilot. Used ahead of COPILOT_GITHUB_TOKEN, GH_TOKEN, GITHUB_TOKEN and gh; left empty, those or gh auth login are used."
+      "help": "With Account blank, a GitHub token that can use Copilot. Used ahead of COPILOT_GITHUB_TOKEN, GH_TOKEN, GITHUB_TOKEN and gh; left empty, those or gh auth login are used."
     },
     {
       "id": "effort",

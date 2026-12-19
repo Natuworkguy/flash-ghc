@@ -43,6 +43,29 @@ The token is looked for in this order: the API key setting,
 The first one GitHub accepts for Copilot is used. Classic personal access
 tokens (`ghp_...`) cannot use Copilot and are skipped.
 
+### Use more than one account
+
+Run [`gh auth login --hostname github.com --web`](https://cli.github.com/manual/gh_auth_login)
+for each GitHub account (choose the intended account in your browser).
+See the saved usernames with `gh auth status --hostname github.com`.
+
+In Flash, go to **Extensions → ghc → Settings → Account** and enter the
+GitHub username you want to use:
+
+```text
+/extension set ghc account your-github-username
+```
+
+Switch by changing the username. This changes which account handles
+subsequent Copilot requests without changing the active account in GitHub
+CLI. A named account uses only that login, even if API key or environment
+tokens are set. An unavailable or rate-limited account is not replaced
+with another. If an expiring login stops working, renew it in GitHub CLI.
+Clear Account to restore the sign-in order above. The Flash model picker
+may briefly show its cached list after you switch. Switch before starting a
+new chat if you do not want the new account to receive the current chat
+context.
+
 ## Models
 
 `/model` lists what Copilot offers your account, so it changes with your
@@ -73,7 +96,7 @@ library, so nothing is installed.
 - **Replies are replayed as written.** Flash keeps only the text and tool
   calls of a reply, but the Responses API wants the model's encrypted
   reasoning back on the next step. Each reply is kept in `.replies/`, the
-  newest 2000, and sent back as the model wrote it.
+  newest 2000, and sent back only with the same credentials.
 - **Thinking** is shown as the model's reasoning summary.
 - **A cut-off tool call is never run**: if a reply runs out of room in
   the middle of a tool call, Flash is told so instead.
