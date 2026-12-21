@@ -1,7 +1,7 @@
 {
   "name": "ghc",
   "description": "GitHub Copilot's models, as @ghc/<model>",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "icon": "icon.svg",
   "providers": [
     {
@@ -16,9 +16,26 @@
   ],
   "settings": [
     {
+      "id": "login",
+      "label": "GitHub sign-in",
+      "type": "button",
+      "button": "Log in",
+      "run": [
+        "python",
+        "./login.py"
+      ],
+      "timeout": 600,
+      "help": "Open GitHub device authorization; choose which GitHub account to add. Your existing Flash selection stays unchanged."
+    },
+    {
       "id": "account",
       "label": "Account",
-      "help": "A GitHub username saved in GitHub CLI. Leave blank for the old API key, environment or active gh login. A named account never falls back to another."
+      "help": "Pick a saved GitHub CLI username. Leave Default for API key, environment or active gh login. A named account never falls back to another. Use Log in to add an account.",
+      "choices_run": [
+        "python",
+        "./list_accounts.py"
+      ],
+      "choices_custom": true
     },
     {
       "id": "api_key",

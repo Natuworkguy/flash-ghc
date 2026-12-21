@@ -45,18 +45,24 @@ tokens (`ghp_...`) cannot use Copilot and are skipped.
 
 ### Use more than one account
 
-Run [`gh auth login --hostname github.com --web`](https://cli.github.com/manual/gh_auth_login)
-for each GitHub account (choose the intended account in your browser).
-See the saved usernames with `gh auth status --hostname github.com`.
+In Flash, open **Extensions → ghc → Settings**, click **Log in**, and
+complete GitHub's device authorization in your browser. Select the GitHub
+account you want to add; if your browser doesn't open automatically, go to
+the displayed GitHub device URL and enter the one-time code. This uses the
+installed GitHub CLI, not a password or a token entered into Flash. Repeat
+for each authorized account. It retains the prior active GitHub CLI user
+when possible; the login button does not change your Flash Account setting.
 
-In Flash, go to **Extensions → ghc → Settings → Account** and enter the
-GitHub username you want to use:
+Use the **Account** menu to pick from the saved usernames. Older Flash builds
+show a username field instead; you can type the exact username there. To
+sign in from the terminal instead:
 
 ```text
+gh auth login --hostname github.com --web
 /extension set ghc account your-github-username
 ```
 
-Switch by changing the username. This changes which account handles
+Switch by explicitly choosing the username. This changes which account handles
 subsequent Copilot requests without changing the active account in GitHub
 CLI. A named account uses only that login, even if API key or environment
 tokens are set. An unavailable or rate-limited account is not replaced
