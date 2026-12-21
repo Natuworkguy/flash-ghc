@@ -107,5 +107,5 @@ def clean_env():
     env = {k: v for k, v in os.environ.items()
            if k.upper() not in omit and not k.upper().startswith("FLASH_")}
     env.update(GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1",
-               NO_COLOR="1", CLICOLOR="0")
+               NO_COLOR="1", CLICOLOR="0", GH_SPINNER_DISABLED="1")
     return env
