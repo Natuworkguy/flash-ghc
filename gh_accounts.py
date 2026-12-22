@@ -15,10 +15,15 @@ USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}\Z")
 KEY = re.compile(r"""^( *)(?:([A-Za-z0-9_.-]+)|"([A-Za-z0-9_.-]+)"|'([A-Za-z0-9_.-]+)'):\s*(.*?)\s*$""")
 
 
+def managed_gh():
+    return Path.home() / ".flash" / "github-cli" / "gh"
+
+
 def gh_program():
     return shutil.which("gh") or next(
-        (p for p in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh")
-         if os.access(p, os.X_OK)), None,
+        (str(p) for p in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh",
+                          "/usr/bin/gh", managed_gh())
+         if Path(p).is_file() and os.access(p, os.X_OK)), None,
     )
 
 

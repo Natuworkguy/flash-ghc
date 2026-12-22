@@ -150,7 +150,7 @@ def wait_for_login(child, env):
 def login():
     program = gh_program()
     if not program:
-        say("Install GitHub CLI from https://cli.github.com/ and then try Log in again.")
+        say("Click Install GitHub CLI in Flash, then click Connect GitHub.")
         return 1
     _, previous_active = saved_accounts()
     env = clean_env()

@@ -12,6 +12,15 @@ They also show in the web UI's model menu, can be a spark's model, and
 run sub-agents. Tools, images, thinking, and streaming in the web UI all
 work.
 
+## Quick sign-in on Mac
+
+In **Extensions → ghc → Settings**, click **Install GitHub CLI** if
+needed, then **Connect GitHub**. Click **Copy code** in Flash and paste
+the code on the GitHub page that opens. Authorize the account, then pick
+its username in **Account**. The CLI download is the official GitHub
+release; no administrator password or Terminal setup is needed.
+
+
 ## Install
 
 ```text
@@ -45,7 +54,7 @@ tokens (`ghp_...`) cannot use Copilot and are skipped.
 
 ### Use more than one account
 
-In Flash, open **Extensions → ghc → Settings**, click **Log in**, and
+In Flash, open **Extensions → ghc → Settings**, click **Connect GitHub**, and
 complete GitHub's device authorization in your browser. Select the GitHub
 account you want to add; if your browser doesn't open automatically, go to
 the displayed GitHub device URL and enter the one-time code. This uses the
@@ -84,7 +93,7 @@ listing names, so you never have to know which.
 
 | Setting | Meaning |
 | --- | --- |
-| Effort (the extension's own setting) | `model default`, `low`, `medium`, `high`, `xhigh` or `max`, for models that reason. While a `@ghc` model is in use it is a slider in Flash's message box, beside the model, with Default as a chip above it; it is also on the Extensions page and in `/settings`. A level the model lacks becomes its nearest one. A reply Flash asks to think harder always goes as hard as the model does. |
+| Effort (the extension's own setting) | `model default`, `low`, `medium`, `high`, `xhigh` or `max`, for models that reason. While a `@ghc` model is in use it is a slider in Flash's message box, beside the model, with Default as a chip above it; use the picker in the prompt bar. A level the model lacks becomes its nearest one. A reply Flash asks to think harder always goes as hard as the model does. |
 | `COPILOT_EFFORT` | The same, used while Effort is left at its model default. |
 | `COPILOT_ALL_MODELS` | `1` lists every chat model Copilot names, not only those it puts forward. |
 
